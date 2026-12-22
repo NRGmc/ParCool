@@ -128,6 +128,10 @@ public class ParCoolConfig {
 					ConfigGroup.Control, "Enable Crawl in air",
 					"enable_crawl_in_air", true
 			),
+			EnableTaczCrawlCompatibility(
+					ConfigGroup.Control, "When TaCZ's crawl key is the same as ParCool's, let ParCool own crawl and stop TaCZ's crawl instead of letting both mods fight over the pose",
+					"enable_tacz_crawl_compatibility", true
+			),
 			EnableVaultInAir(
 					ConfigGroup.Control, "Enable Vault in air",
 					"enable_vault_in_air", true

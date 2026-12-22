@@ -32,15 +32,24 @@ public class Slide extends Action {
 	public boolean canStart(Player player, Parkourability parkourability, IStamina stamina, ByteBuffer startInfo) {
 		Vec3 lookingVec = player.getLookAngle().multiply(1, 0, 1).normalize();
 		startInfo.putDouble(lookingVec.x()).putDouble(lookingVec.z());
-		return (!stamina.isExhausted()
+		return parkourability.get(Crawl.class).isDoing()
+				&& canStartSliding(player, parkourability, stamina);
+	}
+
+	/**
+	 * Client-side condition for starting a slide, without the "crawling" prerequisite.
+	 * Also used by {@link Crawl} to know that a slide is about to start in this tick so it can
+	 * keep sprinting instead of cancelling it one tick before the slide begins.
+	 */
+	@OnlyIn(Dist.CLIENT)
+	public static boolean canStartSliding(Player player, Parkourability parkourability, IStamina stamina) {
+		return !stamina.isExhausted()
 				&& KeyRecorder.keyCrawlState.isPressed()
 				&& player.onGround()
 				&& !parkourability.get(Roll.class).isDoing()
 				&& !parkourability.get(Tap.class).isDoing()
-				&& parkourability.get(Crawl.class).isDoing()
 				&& !player.isInWaterOrBubble()
-				&& parkourability.get(FastRun.class).getDashTick(parkourability.getAdditionalProperties()) > 5
-		);
+				&& parkourability.get(FastRun.class).getDashTick(parkourability.getAdditionalProperties()) > 5;
 	}
 
 	@Override
@@ -49,7 +58,8 @@ public class Slide extends Action {
 				parkourability.getActionInfo().getClientSetting().get(ParCoolConfig.Client.Integers.SlidingContinuableTick),
 				parkourability.getActionInfo().getServerLimitation().get(ParCoolConfig.Server.Integers.MaxSlidingContinuableTick)
 		);
-		return getDoingTick() < maxSlidingTick
+		return player.isAlive()
+				&& getDoingTick() < maxSlidingTick
 				&& parkourability.get(Crawl.class).isDoing();
 	}
 
@@ -162,8 +172,8 @@ public class Slide extends Action {
 
 	@Override
 	public void onWorkingTick(Player player, Parkourability parkourability, IStamina stamina) {
-		Pose pose = Pose.SWIMMING;
-		player.setSprinting(false);
-		player.setPose(pose);
+		// Sliding must not cancel the player's sprint. Crawl suppresses sprint for normal crawling,
+		// but explicitly leaves it alone while a slide is active.
+		player.setPose(Pose.SWIMMING);
 	}
 }

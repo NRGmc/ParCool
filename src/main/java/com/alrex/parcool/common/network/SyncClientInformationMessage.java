@@ -37,6 +37,9 @@ public class SyncClientInformationMessage {
 		SyncClientInformationMessage message = new SyncClientInformationMessage();
 		message.playerID = new UUID(packet.readLong(), packet.readLong());
 		message.requestLimitations = packet.readBoolean();
+		if (packet.readableBytes() > message.data.capacity()) {
+			throw new IllegalArgumentException("Invalid ParCool client information size: " + packet.readableBytes());
+		}
 		while (packet.isReadable()) {
 			message.data.put(packet.readByte());
 		}
@@ -76,6 +79,8 @@ public class SyncClientInformationMessage {
 		contextSupplier.get().enqueueWork(() -> {
 			ServerPlayer player = contextSupplier.get().getSender();
 			if (player == null) return;
+			// Never trust the UUID supplied by the packet: other clients use it to find the player.
+			this.playerID = player.getUUID();
 			ParCool.CHANNEL_INSTANCE.send(PacketDistributor.ALL.noArg(), this);
 
 			Parkourability parkourability = Parkourability.get(player);

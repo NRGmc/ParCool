@@ -47,7 +47,7 @@ public class StaminaHUDController implements IGuiOverlay {
 		)
 			return;
 
-		if (MinecraftForge.EVENT_BUS.post(new ParCoolHUDEvent.RenderEvent(gui, poseStack, partialTick, width, height)))
+		if (MinecraftForge.EVENT_BUS.post(new ParCoolHUDEvent.RenderEvent(gui, graphics.pose(), partialTick, width, height)))
 			return;
 
 		switch (ParCoolConfig.Client.StaminaHUDType.get()) {

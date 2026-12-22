@@ -163,13 +163,13 @@ public class ActionProcessor {
 		if (clientPlayer == null) return;
 		for (Player player : clientPlayer.getCommandSenderWorld().players()) {
 			Parkourability parkourability = Parkourability.get(player);
-			if (parkourability == null) return;
+			if (parkourability == null) continue;
 			List<Action> actions = parkourability.getList();
 			for (Action action : actions) {
 				action.onRenderTick(event, player, parkourability);
 			}
 			Animation animation = Animation.get(player);
-			if (animation == null) return;
+			if (animation == null) continue;
 			animation.onRenderTick(event, player, parkourability);
 		}
 	}

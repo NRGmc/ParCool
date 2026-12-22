@@ -80,10 +80,14 @@ minecraft {
 repositories {
     maven { url = 'https://maven.blamejared.com' }
     maven { url = 'https://www.cursemaven.com' }
+    mavenCentral()
 }
 dependencies {
     // Specify the version of Minecraft to use.
     minecraft "net.minecraftforge:forge:${forge_version}"
+    // Compile-time only stub for the optional TaCZ crawl mixin. The real TaCZ classes are
+    // supplied at runtime; this jar is never packaged.
+    compileOnly files('libs/tacz-1.20.1-1.2.0-stub.jar')
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
     //compileOnly fg.deobf("vazkii.patchouli:Patchouli:${patchouli_version}:api")
     runtimeOnly fg.deobf("vazkii.patchouli:Patchouli:${patchouli_version}")
@@ -95,6 +99,11 @@ dependencies {
     runtimeOnly fg.deobf("curse.maven:epic-fight-mod-405076:${epicfight_version}")
     //compileOnly(fg.deobf("mezz.jei:jei-${mc_version}-forge-api:${jei_version}"))
     runtimeOnly(fg.deobf("mezz.jei:jei-${mc_version}-forge:${jei_version}"))
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+}
+
+test {
+    useJUnitPlatform()
 }
 
 jar {

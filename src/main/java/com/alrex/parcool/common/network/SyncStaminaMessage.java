@@ -50,16 +50,17 @@ public class SyncStaminaMessage {
 	@OnlyIn(Dist.DEDICATED_SERVER)
 	public void handleServer(Supplier<NetworkEvent.Context> contextSupplier) {
 		contextSupplier.get().enqueueWork(() -> {
-            ServerPlayer player;
-			player = contextSupplier.get().getSender();
-			ParCool.CHANNEL_INSTANCE.send(PacketDistributor.ALL.noArg(), this);
+			ServerPlayer player = contextSupplier.get().getSender();
 			if (player == null) return;
+			// Never trust the UUID supplied by the packet: other clients use it to find the player.
+			this.playerID = player.getUUID();
+			ParCool.CHANNEL_INSTANCE.send(PacketDistributor.ALL.noArg(), this);
 			IStamina stamina = IStamina.get(player);
 			if (stamina == null) return;
             if (stamina instanceof OtherStamina) {
                 ((OtherStamina) stamina).setMax(this.max);
             }
-            if (staminaType != -1 && consumeOnServer > 0) {
+            if (staminaType >= 0 && staminaType < IStamina.Type.values().length && consumeOnServer > 0) {
                 IStamina.Type.values()[staminaType].handleConsumeOnServer(player, consumeOnServer);
             }
 			stamina.set(this.stamina);

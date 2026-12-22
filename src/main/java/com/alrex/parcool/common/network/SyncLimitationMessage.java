@@ -25,6 +25,9 @@ public class SyncLimitationMessage {
 
 	public static SyncLimitationMessage decode(FriendlyByteBuf packet) {
 		SyncLimitationMessage message = new SyncLimitationMessage();
+		if (packet.readableBytes() > message.data.capacity()) {
+			throw new IllegalArgumentException("Invalid ParCool limitation size: " + packet.readableBytes());
+		}
 		while (packet.isReadable()) {
 			message.data.put(packet.readByte());
 		}

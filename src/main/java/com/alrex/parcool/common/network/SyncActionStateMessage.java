@@ -39,6 +39,9 @@ public class SyncActionStateMessage {
 		SyncActionStateMessage message = new SyncActionStateMessage();
 		message.senderUUID = new UUID(packetBuffer.readLong(), packetBuffer.readLong());
 		int size = packetBuffer.readInt();
+		if (size < 0 || size > 4096 || size > packetBuffer.readableBytes()) {
+			throw new IllegalArgumentException("Invalid ParCool action state size: " + size);
+		}
 		message.buffer = new byte[size];
 		packetBuffer.readBytes(message.buffer);
 		return message;
@@ -47,11 +50,11 @@ public class SyncActionStateMessage {
 	@OnlyIn(Dist.DEDICATED_SERVER)
 	public void handleServer(Supplier<NetworkEvent.Context> contextSupplier) {
 		contextSupplier.get().enqueueWork(() -> {
-			Player player;
-
-			player = contextSupplier.get().getSender();
-			ParCool.CHANNEL_INSTANCE.send(PacketDistributor.ALL.noArg(), this);
+			Player player = contextSupplier.get().getSender();
 			if (player == null) return;
+			// Never trust the UUID supplied by the packet: other clients use it to find the player.
+			this.senderUUID = player.getUUID();
+			ParCool.CHANNEL_INSTANCE.send(PacketDistributor.ALL.noArg(), this);
 
 			Parkourability parkourability = Parkourability.get(player);
 			if (parkourability == null) return;
@@ -212,10 +215,14 @@ public class SyncActionStateMessage {
 
 		@Nullable
 		public ActionSyncData getItem() {
+			if (buffer.remaining() < 7) {
+				buffer.position(buffer.limit());
+				return null;
+			}
 			Action action = parkourability.getActionFromID(buffer.getShort());
 			DataType type = DataType.getFromCode(buffer.get());
 			int bufferSize = buffer.getInt();
-			if (bufferSize > 1024) {
+			if (bufferSize < 0 || bufferSize > 1024 || bufferSize > buffer.remaining()) {
 				StringBuilder msgBuilder = new StringBuilder();
 				msgBuilder.append("Synchronization failed. demanded buffer size is too large\n")
 						.append(action)
@@ -244,6 +251,9 @@ public class SyncActionStateMessage {
 			if (action == null) {
 				return null;
 			}
+			if (type == null) {
+				return null;
+			}
 			return new ActionSyncData(action, buf, type);
 		}
 	}
@@ -256,7 +266,11 @@ public class SyncActionStateMessage {
 		}
 
 		public static DataType getFromCode(byte code) {
-            return DataType.values()[code];
+			DataType[] values = DataType.values();
+			if (code < 0 || code >= values.length) {
+				return null;
+			}
+			return values[code];
 		}
 	}
 
