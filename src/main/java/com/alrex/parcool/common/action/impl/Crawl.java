@@ -111,9 +111,11 @@ public class Crawl extends Action {
 	@Override
 	public void onWorkingTickInLocalClient(Player player, Parkourability parkourability, IStamina stamina) {
 		// Sliding is allowed to keep sprinting; normal crawling still suppresses it.
+		Slide slide = parkourability.get(Slide.class);
 		if (CrawlDecision.shouldCancelSprint(
-				parkourability.get(Slide.class).isDoing(),
-				Slide.canStartSliding(player, parkourability, stamina)
+				slide.isDoing(),
+				slide.canStartSliding(player, parkourability, stamina),
+				slide.isChainActive(player)
 		)) {
 			player.setSprinting(false);
 		}

@@ -5,6 +5,7 @@ import com.alrex.parcool.client.animation.impl.CrawlAnimator;
 import com.alrex.parcool.client.animation.impl.SlidingAnimator;
 import com.alrex.parcool.client.input.KeyRecorder;
 import com.alrex.parcool.common.action.Action;
+import com.alrex.parcool.common.action.CrawlDecision;
 import com.alrex.parcool.common.action.StaminaConsumeTiming;
 import com.alrex.parcool.common.capability.Animation;
 import com.alrex.parcool.common.capability.IStamina;
@@ -27,6 +28,12 @@ import java.nio.ByteBuffer;
 
 public class Slide extends Action {
 	private Vec3 slidingVec = null;
+	/**
+	 * Set after the first slide and kept while the player keeps sprinting. It lets a fresh crawl-key
+	 * press start the next slide without waiting for the FastRun dash counter to rebuild, which is
+	 * what makes chained slides possible. It is cleared as soon as sprinting stops.
+	 */
+	private boolean chainActive = false;
 
 	@Override
 	public boolean canStart(Player player, Parkourability parkourability, IStamina stamina, ByteBuffer startInfo) {
@@ -42,14 +49,41 @@ public class Slide extends Action {
 	 * keep sprinting instead of cancelling it one tick before the slide begins.
 	 */
 	@OnlyIn(Dist.CLIENT)
-	public static boolean canStartSliding(Player player, Parkourability parkourability, IStamina stamina) {
+	public boolean canStartSliding(Player player, Parkourability parkourability, IStamina stamina) {
 		return !stamina.isExhausted()
 				&& KeyRecorder.keyCrawlState.isPressed()
 				&& player.onGround()
 				&& !parkourability.get(Roll.class).isDoing()
 				&& !parkourability.get(Tap.class).isDoing()
 				&& !player.isInWaterOrBubble()
-				&& parkourability.get(FastRun.class).getDashTick(parkourability.getAdditionalProperties()) > 5;
+				&& CrawlDecision.slideReady(
+						parkourability.get(FastRun.class).getDashTick(parkourability.getAdditionalProperties()) > 5,
+						chainActive,
+						player.isSprinting());
+	}
+
+	/**
+	 * True while the sprint-preserving chain state is usable for this player. Called by Crawl so
+	 * that a slide is not followed by an immediate sprint cancellation while the player is still
+	 * sprinting and may re-press the crawl key for the next slide.
+	 */
+	@OnlyIn(Dist.CLIENT)
+	public boolean isChainActive(Player player) {
+		if (!chainActive) return false;
+		if (!player.isAlive() || !player.isSprinting()) {
+			chainActive = false;
+			return false;
+		}
+		return true;
+	}
+
+	@Override
+	public void onClientTick(Player player, Parkourability parkourability, IStamina stamina) {
+		// Chained slides are only valid while the player keeps sprinting. Releasing sprint
+		// returns to the normal FastRun requirement for the next slide.
+		if (!player.isAlive() || !player.isSprinting()) {
+			chainActive = false;
+		}
 	}
 
 	@Override
@@ -65,6 +99,7 @@ public class Slide extends Action {
 
 	@Override
 	public void onStartInLocalClient(Player player, Parkourability parkourability, IStamina stamina, ByteBuffer startData) {
+		chainActive = true;
 		slidingVec = new Vec3(startData.getDouble(), 0, startData.getDouble());
 		if (ParCoolConfig.Client.Booleans.EnableActionSounds.get())
             player.playSound(SoundEvents.SLIDE.get(), 1f, 1f);

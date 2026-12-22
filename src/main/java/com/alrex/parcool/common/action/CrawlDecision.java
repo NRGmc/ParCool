@@ -32,9 +32,21 @@ public final class CrawlDecision {
         return toggleMode ? toggleStatus : keyDown;
     }
 
-    /** Sliding keeps sprinting; ordinary crawling suppresses it. */
-    public static boolean shouldCancelSprint(boolean slideDoing, boolean slideStarting) {
-        return !slideDoing && !slideStarting;
+    /**
+     * Sliding keeps sprinting, and so does the post-slide chain window while the player is still
+     * sprinting. Ordinary crawling suppresses it.
+     */
+    public static boolean shouldCancelSprint(boolean slideDoing, boolean slideStarting,
+                                              boolean slideChainActive) {
+        return !slideDoing && !slideStarting && !slideChainActive;
+    }
+
+    /**
+     * A slide can start when the FastRun dash counter is ready, or — after a previous slide —
+     * while the player is still sprinting (the chain window).
+     */
+    public static boolean slideReady(boolean dashReady, boolean chainActive, boolean sprinting) {
+        return dashReady || (chainActive && sprinting);
     }
 
     /**

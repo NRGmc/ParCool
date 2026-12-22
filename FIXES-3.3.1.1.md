@@ -43,12 +43,20 @@
 `Crawl.onWorkingTick` 和 `Slide.onWorkingTick` 每 tick 都调用 `player.setSprinting(false)`。
 `Crawl` 在动作列表中先于 `Slide` 执行，因此滑铲刚开始的那一 tick 也会被取消疾跑。
 
-### 修复
+### 修复（按“连铲”语义）
 
 - `Slide` 不再清除疾跑。
-- `Crawl` 的疾跑取消移动到客户端本地 tick，并且只在**不是滑铲、也不会在本 tick 开始滑铲**时执行。
-- 滑铲期间疾跑状态保留；滑铲结束后如果还在普通趴下，仍按趴下规则取消疾跑；松开趴下键后
-  疾跑可以正常恢复。
+- `Crawl` 的疾跑取消移动到客户端本地 tick，并且只在**不是滑铲、不会在本 tick 开始滑铲、也不在
+  连铲窗口内**时执行。
+- 第一次滑铲后记录一个“连铲窗口”：只要玩家仍在疾跑（`player.isSprinting()`），窗口就保持；
+  此时：
+  - 滑铲结束、继续趴下时不会立刻清除疾跑；
+  - 玩家松开再按趴下键（C）时，不必等 FastRun 的 5 tick 冲刺计数恢复，就可以直接开始下一次滑铲。
+- 连铲窗口只在**重新按下**趴下键时触发滑铲；一直按住 C 不会自动无限滑铲，仍由
+  `sliding_continuable_tick`（客户端）与 `max_sliding_continuable_tick`（服务端上限）限制，
+  到达配置时间后照常变成普通趴下。
+- 玩家停止疾跑（松开疾跑键）时连铲窗口立即关闭；之后再滑铲需要重新满足 FastRun/冲刺条件。
+- 滑铲期间疾跑状态保留；滑铲结束后如果不再满足连铲条件，仍按普通趴下规则取消疾跑。
 
 ## 三、Kinetic 适配
 
@@ -86,8 +94,8 @@ Kinetic 的 ParCool 兼容层已经存在，本次只做 ParCool 侧适配并验
 
 | 验证 | 结果 |
 |---|---|
-| `gradle test` | 9 tests / 0 failures / 0 errors |
-| `gradle jar reobfJar` | 成功，`ParCool-1.20.1-3.3.1.1.jar`（SHA-256 `f08525118f51aa2b1f182b9bdc7b9af9e2256a0ad232dd8e13f1eac137f7b3be`） |
+| `gradle test` | 11 tests / 0 failures / 0 errors |
+| `gradle jar reobfJar` | 成功，`ParCool-1.20.1-3.3.1.1.jar`（SHA-256 `7c2c17dafb44ee3f031f774450b3a26e752631ca1cae8bbf5e55273087259a49`） |
 | `scripts/verify_compat.py` | PASS：jar 打包、TaCZ Mixin 目标签名、Kinetic 所需 ParCool API 均通过 |
 | Forge 47.4.16 专用服务器 headless | ParCool + TaCZ 1.2.0 启动成功；再加入 Kinetic + Patchouli 后 `Done (3.846s)`，无 ParCool 相关异常 |
 | 真实客户端画面/操作 | **未验证**：本机无法启动 Minecraft 客户端，且性能不足；需在目标客户端按下方清单人工验收 |
@@ -98,7 +106,7 @@ Kinetic 的 ParCool 兼容层已经存在，本次只做 ParCool 侧适配并验
 2. 同时装 TaCZ 且两者趴下键都是 C：按 C 趴下、松开站起；不再出现站立/趴下快速抽搐；速度不再
    停留在趴下速度；死亡重生后重复上述操作不复发。
 3. 同时装 TaCZ 但键位不同：分别测试两个键；ParCool 趴下期间 TaCZ 趴下不抢占姿态。
-4. 滑铲：疾跑 + FastRun 状态下按 C 滑铲，滑铲期间/结束后疾跑不被切断；松开 C 后能恢复普通疾跑。
+4. 连铲：疾跑 + FastRun 状态下按 C 滑铲；滑铲到配置时间后变成趴下（按住 C 不会自动再次滑铲）。在仍疾跑时松开再按 C，应能立刻开始下一次滑铲，不需要等待疾跑恢复；松开疾跑键后连铲窗口关闭。
 5. 关闭 `enable_tacz_crawl_compatibility` 后：确认 TaCZ 趴下行为恢复（作为对照）。
 6. 同时装 Kinetic：确认趴下/滑铲动画仍由 Kinetic 的 ParCool 兼容层播放，不出现双份动画或姿态翻转。
 7. 多人：观察其他玩家的趴下/滑铲状态同步是否正常。

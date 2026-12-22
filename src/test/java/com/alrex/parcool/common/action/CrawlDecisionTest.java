@@ -45,9 +45,26 @@ class CrawlDecisionTest {
 
     @Test
     void sprintIsKeptWhileSlidingButCancelledForNormalCrawling() {
-        assertFalse(CrawlDecision.shouldCancelSprint(true, false));
-        assertFalse(CrawlDecision.shouldCancelSprint(false, true));
-        assertTrue(CrawlDecision.shouldCancelSprint(false, false));
+        assertFalse(CrawlDecision.shouldCancelSprint(true, false, false));
+        assertFalse(CrawlDecision.shouldCancelSprint(false, true, false));
+        assertTrue(CrawlDecision.shouldCancelSprint(false, false, false));
+    }
+
+    @Test
+    void postSlideChainWindowKeepsSprintSoTheNextSlideCanStartImmediately() {
+        // Slide has ended, the player is still crawling and still sprinting: a fresh crawl-key
+        // press may chain another slide, so sprint must not be cleared here.
+        assertFalse(CrawlDecision.shouldCancelSprint(false, false, true));
+        // Once sprinting stops the chain window closes and normal crawl cancels sprint.
+        assertTrue(CrawlDecision.shouldCancelSprint(false, false, false));
+    }
+
+    @Test
+    void aSlideNeedsFastRunDashOrAnActiveSprintChain() {
+        assertTrue(CrawlDecision.slideReady(true, false, false));
+        assertTrue(CrawlDecision.slideReady(false, true, true));
+        assertFalse(CrawlDecision.slideReady(false, true, false));
+        assertFalse(CrawlDecision.slideReady(false, false, true));
     }
 
     @Test
